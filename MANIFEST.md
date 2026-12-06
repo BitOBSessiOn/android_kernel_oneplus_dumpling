@@ -31,13 +31,26 @@ verifiable: the source is this repository at the tagged commit.
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| `zero-0.6.4-dumplinger-4.14.355-NH-v3-signed.zip` | 17,631,206 | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
-| `restore-stock-boot-signed.zip` | 15,191,519 | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
+| `dumpling-nethunter-4.14.355-20261206.zip` | 17,631,206 | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
+| `dumpling-stock-boot-24.0-20261125.zip` | 15,191,519 | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
+
+
+> Naming: the kernel asset is built by zero-kernel as
+> `zero-0.6.4-dumplinger-4.14.355-NH-v3-signed.zip` (builder version and
+> internal iteration in the filename). It is published under a stable name
+> that carries the device, the product, the kernel version and the release
+> date. The checksum is unchanged.
 
 ## Verified on device
 
 - Boots LineageOS 24 on `dumpling` (no bootloop), `uname -r` matches the value above.
-- `iw phy phy0 info` lists `* monitor` among the supported interface modes.
+- Monitor mode on the internal QCA6174 confirmed through the vendor path
+  (`echo 4 > /sys/module/wlan/parameters/con_mode`): the interface reports
+  `type monitor` and `airodump-ng` captures beacons, probe responses and
+  associated stations, including WPA2 and WPA3 networks.
+- Frame injection on the internal radio is **not** supported: `aireplay-ng
+  --test` reports `0/30 (0%)`, consistent with qcacld-3 shipping injection
+  disabled. A USB adapter is required for active attacks.
 - `airmon-ng` / `airodump-ng` / `nmap` / `metasploit` run inside a Kali 2026.3
   chroot on the device.
 - USB gadget: host enumerates `HID Keyboard` / `BadUSB Composite` and the
@@ -46,8 +59,8 @@ verifiable: the source is this repository at the tagged commit.
 ## Flashing
 
 ```sh
-adb sideload zero-0.6.4-dumplinger-4.14.355-NH-v3-signed.zip   # kernel
-adb sideload restore-stock-boot-signed.zip                     # rollback
+adb sideload dumpling-nethunter-4.14.355-20261206.zip   # kernel
+adb sideload dumpling-stock-boot-24.0-20261125.zip                     # rollback
 ```
 
 ## Not included

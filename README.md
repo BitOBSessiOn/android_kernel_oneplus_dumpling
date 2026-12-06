@@ -4,9 +4,9 @@ NetHunter-enabled Linux 4.14 kernel for the **OnePlus 5 / 5T (`dumpling`)** runn
 **LineageOS 24 (Android 17)**.
 
 The goal of this branch is to make a 2017 device usable as a full NetHunter
-platform on a modern ROM: monitor mode and packet injection on the internal
-QCA6174 radio, USB HID / BadUSB gadgets, and a boot image that survives
-AnyKernel3 packaging.
+platform on a modern ROM: monitor mode on the internal QCA6174 radio (capture
+only), packet injection through USB adapters, USB HID / BadUSB gadgets, and a
+boot image that survives AnyKernel3 packaging.
 
 ## Branches
 
@@ -29,9 +29,11 @@ contribution of this project, and rebasing onto a newer base stays cheap.
 
 ## Features
 
-- **Monitor mode + injection** on the internal QCA6174 (qcacld-3.0 /
-  qca-wifi-host-cmn hooks) and on USB adapters (ath9k_htc, rtl8187, zd1211rw,
-  rtl8xxxu).
+- **Monitor mode on the internal QCA6174** through the qcacld vendor path
+  (`con_mode`), for capture: beacons, probe responses, associated stations and
+  PMKID/handshake collection.
+- **Injection through USB adapters only** (`ath9k_htc`, `rtl8187`, `zd1211rw`,
+  `rtl8xxxu` are built in): qcacld-3 ships no frame-injection support.
 - **USB gadget fighting kit**: HID keyboard, mass storage / CD-ROM
   (BadUSB), ACM, RNDIS — via configfs.
 - **AnyKernel3 friendly**: `CONFIG_INITRAMFS_IGNORE_SKIP_FLAG` keeps the
@@ -45,6 +47,32 @@ contribution of this project, and rebasing onto a newer base stays cheap.
 - Magisk 31.x (or any root) if you want the NetHunter userspace.
 - AnyKernel3 zip signed with the LineageOS test keys, or flash the released
   image with `fastboot`.
+
+## Monitor mode on the internal radio
+
+qcacld does not implement the cfg80211 interface-type switch, so
+`iw dev wlan0 set type monitor` fails with `Operation not supported (-95)`.
+The vendor path does work:
+
+```sh
+su -c "ip link set wlan0 down"
+su -c "echo 4 > /sys/module/wlan/parameters/con_mode"   # 4 = monitor
+su -c "ip link set wlan0 up"
+iw dev wlan0 info          # -> type monitor
+airodump-ng wlan0          # frames arrive
+```
+
+Back to a normal station interface:
+
+```sh
+su -c "ip link set wlan0 down"
+su -c "echo 0 > /sys/module/wlan/parameters/con_mode"
+su -c "ip link set wlan0 up"
+su -c "svc wifi disable; sleep 2; svc wifi enable"
+```
+
+If the supplicant does not reassociate afterwards, reboot the device: the
+interface type is reset on boot.
 
 ## Build
 
@@ -66,13 +94,13 @@ recovery does not report `dumpling`).
 
 ```sh
 # recovery -> Apply update from ADB
-adb sideload zero-0.6.4-dumplinger-4.14.355-NH-v3-signed.zip
+adb sideload dumpling-nethunter-4.14.355-20261206.zip
 ```
 
 Rollback to the stock boot image of the ROM:
 
 ```sh
-adb sideload restore-stock-boot-signed.zip
+adb sideload dumpling-stock-boot-24.0-20261125.zip
 ```
 
 Always verify the checksums published with each release (`sha256sum.txt`).
@@ -81,15 +109,17 @@ Always verify the checksums published with each release (`sha256sum.txt`).
 
 | File | SHA-256 |
 |---|---|
-| `zero-0.6.4-dumplinger-4.14.355-NH-v3-signed.zip` | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
-| `restore-stock-boot-signed.zip` | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
+| `dumpling-nethunter-4.14.355-20261206.zip` | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
+| `dumpling-stock-boot-24.0-20261125.zip` | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
 
 Kernel string: `4.14.355-openela-g3719013ea210`
 
 ## Known limitations
 
-- The internal QCA6174 supports monitor mode but **not** frame injection;
-  use a USB adapter for injection tests.
+- The internal QCA6174 supports monitor mode but **not** frame injection:
+  `aireplay-ng --test` answers `0/30 (0%)` on it, because qcacld-3 has
+  injection disabled by Qualcomm (it existed in qcacld-2). Anything active
+  (deauth, injection, fake APs) needs a USB adapter.
 - The vendor recovery used to flash this device does not expose the device
   codename, hence `do.devicecheck=0` in the AnyKernel3 package.
 - BadUSB mass-storage needs an SELinux rule allowing the `file-storage`
