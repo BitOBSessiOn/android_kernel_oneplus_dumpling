@@ -298,6 +298,7 @@ TEST_FORTIFY_LOG = test_fortify.log
 quiet_cmd_test_fortify = TEST    $@
       cmd_test_fortify = $(CONFIG_SHELL) $(srctree)/scripts/test_fortify.sh \
 			$< $@ "$(NM)" $(CC) $(c_flags) \
+			-fbuiltin \
 			$(call cc-disable-warning,fortify-source) \
 			-DKBUILD_EXTRA_WARN1
 
@@ -309,6 +310,7 @@ $(obj)/test_fortify/%.log: $(src)/test_fortify/%.c \
 			   $(srctree)/include/linux/fortify-string.h \
 			   $(srctree)/scripts/test_fortify.sh \
 			   FORCE
+	$(Q)mkdir -p $(dir $@)
 	$(call if_changed,test_fortify)
 
 quiet_cmd_gen_fortify_log = GEN     $@
