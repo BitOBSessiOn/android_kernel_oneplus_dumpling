@@ -9,3 +9,4 @@ obj-$(CONFIG_RTL8XXXU)		+= rtl8xxxu/
 
 obj-$(CONFIG_88XXAU)		+= rtl8812au/
 obj-$(CONFIG_RTL8822BU)		+= rtl88x2bu/
+obj-$(CONFIG_RTL8821CU)		+= rtl8821cu/
