@@ -56,12 +56,16 @@ contribution of this project, and rebasing onto a newer base stays cheap.
 | Realtek RTL8188EU / RTL8192EU / RTL8192CU | `0bda:8179`, `0bda:818b` | `rtl8xxxu`, `rtl8192cu` | Built in, firmware embedded |
 | Realtek RTL8723AU / RTL8723BU | `0bda:8723`, `0bda:b720` | `rtl8xxxu` | Built in, firmware embedded |
 | ZyDAS ZD1211 | `0586:3401` | `zd1211rw` | Built in, firmware not shipped (removed from linux-firmware for licensing) |
-| Realtek RTL8811AU / RTL8821AU | `0bda:0811` | `88XXAU` | **Monitor + injection verified** (96 %, 5 GHz capable) |
+| Realtek RTL8811AU / RTL8821AU | `0bda:0811`, `0bda:0821`, `0bda:8822` | `88XXAU` | **Monitor + injection verified** (96 %) |
+| Realtek RTL8812AU / RTL8814AU | `0bda:8812`, `0bda:8813` | `88XXAU` | Same driver, HALs compiled in; not exercised on this device |
 | Realtek RTL8812BU / RTL8821BU | `2357:0138` | — | **Unsupported**: needs out-of-tree `88x2bu` |
 
 `88XXAU` is aircrack-ng/rtl8812au vendored into the tree and built in like the
-rest of the stack. The remaining unsupported row (RTL8812BU) needs a different
-out-of-tree driver (`88x2bu`), which this release does not carry.
+rest of the stack. It compiles the RTL8812, RTL8821 and RTL8814 HALs into one
+driver, so the whole AU family (8811AU, 8812AU, 8821AU, 8814AU) is covered;
+only the RTL8811AU/RTL8821AU path has been exercised on hardware. The
+remaining unsupported row (RTL8812BU) needs a different out-of-tree driver
+(`88x2bu`), which this release does not carry.
 
 ## Requirements
 
