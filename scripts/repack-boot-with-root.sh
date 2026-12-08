@@ -50,6 +50,15 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Resolve every path before changing directory, so relative arguments keep
+# working after the script moves into its temporary workspace.
+BOOT="$(realpath "$BOOT" 2>/dev/null || echo "$BOOT")"
+KERNEL="$(realpath "$KERNEL" 2>/dev/null || echo "$KERNEL")"
+OUT="$(realpath -m "$OUT")"
+_abs=()
+for _ko in "${MODULES[@]}"; do _abs+=("$(realpath "$_ko" 2>/dev/null || echo "$_ko")"); done
+MODULES=("${_abs[@]}")
+
 [ -n "$BOOT" ]   || die "--boot is required (a Magisk-patched boot image)"
 [ -n "$KERNEL" ] || die "--kernel is required (Image.gz-dtb)"
 [ ${#MODULES[@]} -gt 0 ] || die "--modules needs at least one .ko"
