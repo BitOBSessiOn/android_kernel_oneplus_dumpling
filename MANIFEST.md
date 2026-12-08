@@ -67,3 +67,12 @@ missing `modules.dep`, not the size).
 - `scripts/50-nethunter-wifi.sh` stays in the tree as an optional fallback for
   setups where the ramdisk path is not available (it `insmod`s any `.ko` in
   `/data/local/nhsystem/modules`).
+
+## Root and the boot image
+
+The kernel package does not carry Magisk: `su` lives in the boot ramdisk, so
+flashing this zip over an image that Magisk already patched keeps root, while
+flashing it over a stock boot does not. After restoring a stock boot, rebuild
+root from a copy of the patched image with `scripts/repack-boot-with-root.sh`
+(it refuses images without the Magisk patch and verifies the resulting
+ramdisk). No pre-patched boot image is published on purpose.

@@ -80,6 +80,44 @@ flashed.
 ramdisk path is not available; installed under `/data/adb/service.d` it
 `insmod`s any `.ko` found in `/data/local/nhsystem/modules`.
 
+### Root and the boot image
+
+`su` comes from the Magisk patch **inside the boot ramdisk** (`magiskinit`
+starts `magiskd`), not from the kernel. Two consequences:
+
+- Flashing this package over a boot image that Magisk already patched keeps
+  root: AnyKernel3 repacks the existing ramdisk and only swaps the kernel.
+- Flashing it over a stock boot image — for example after restoring the stock
+  boot to recover from a bad flash — leaves the device **without root**, even
+  though the Magisk app and `/data/adb` are still installed.
+
+Keep a copy of the working, patched boot before you flash anything:
+
+```sh
+adb shell "su -c 'dd if=/dev/block/by-name/boot of=/data/local/tmp/boot-backup.img bs=1M'"
+adb pull /data/local/tmp/boot-backup.img
+```
+
+`scripts/repack-boot-with-root.sh` merges the new kernel and the modules back
+into that patched image. It refuses to run on an image without the Magisk
+patch, checks that every module matches the kernel's `vermagic`, and verifies
+the resulting ramdisk before writing anything:
+
+```sh
+scripts/repack-boot-with-root.sh \
+  --boot boot-backup.img \
+  --kernel out/arch/arm64/boot/Image.gz-dtb \
+  --modules out/drivers/net/wireless/realtek/rtl8812au/88XXau.ko \
+            out/drivers/net/wireless/realtek/rtl88x2bu/88x2bu.ko \
+            out/drivers/net/wireless/realtek/rtl8821cu/8821cu.ko \
+  --out boot-root.img
+adb reboot bootloader && fastboot flash boot boot-root.img && fastboot reboot
+```
+
+No pre-patched boot image is published: a Magisk patch is tied to the Magisk
+version and to each install, so every device should build its own with the
+script above.
+
 ## Requirements
 
 - Bootloader unlocked, LineageOS 24 `dumpling` build flashed.
@@ -148,12 +186,14 @@ Always verify the checksums published with each release (`sha256sum.txt`).
 
 | File | SHA-256 |
 |---|---|
-| `dumpling-nethunter-4.14.355-20261208.1.zip` | `d82ff5eb265427d6176e0d9c54388055fe0c188035aa7f61fd548412b89757d1` |
+| `dumpling-nethunter-4.14.355-20261208.3.zip` | `c79acb30cd4f5e0ed6fa7f60c929465e5bcf81006187ce136399f28d7f428147` |
+| `dumpling-nethunter-4.14.355-20261208.2.zip` *(superseded)* | `772b7044a01651fb3ca21a0acc8e91c69b226378471ee4a83a8954f94f6bc370` |
+| `dumpling-nethunter-4.14.355-20261208.1.zip` *(superseded)* | `d82ff5eb265427d6176e0d9c54388055fe0c188035aa7f61fd548412b89757d1` |
 | `dumpling-nethunter-4.14.355-20261208.zip` *(superseded)* | `2bda5f101243a8d670b763d521197437464a550a119aac823d953f9ed928f6e3` |
 | `dumpling-nethunter-4.14.355-20261206.zip` *(superseded)* | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
 | `dumpling-stock-boot-24.0-20261125.zip` | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
 
-Kernel string: `4.14.355-openela-00001-ge131750bad70`
+Kernel string: `4.14.355-openela-00003-g57376e53fe33`
 
 20261206 had the WiFi drivers gated out by a missing vendor config and shipped
 no dongle firmware; 20261208 fixed the in-tree drivers and the firmware but
