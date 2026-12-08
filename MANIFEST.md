@@ -1,4 +1,4 @@
-# Release manifest — nethunter-4.14.355-20261208.1
+# Release manifest — nethunter-4.14.355-20261208.3
 
 Build metadata for the binaries attached to this release. Everything here is
 verifiable: the source is this repository at the tagged commit.
@@ -10,7 +10,7 @@ verifiable: the source is this repository at the tagged commit.
 | Device | OnePlus 5T (`dumpling`), codename reported by recovery: not exposed |
 | SoC | Qualcomm Snapdragon 835 (msm8998) |
 | ROM | LineageOS 24.0 UNOFFICIAL — `24.0-20261125-UNOFFICIAL-dumpling` (Android 17) |
-| Root | Magisk 31.1 (`31.1:MAGISK:R`), SELinux enforcing |
+| Root | Not required for the WiFi drivers: they load from the boot ramdisk |
 
 ## Kernel
 
@@ -18,52 +18,52 @@ verifiable: the source is this repository at the tagged commit.
 |---|---|
 | Source base | `OnePlus-5-T/4.14-kernel-oneplus-msm8998` @ `3719013ea210a7a84848027c71ed4146e1f56b7a` |
 | Branch | `nethunter` |
-| Tag | `nethunter-4.14.355-20261208.1` |
-| Commit | `e131750bad70` (`net: wireless: realtek: add the 88XXAU driver for 802.11ac adapters`) |
-| Local version | `4.14.355-openela-00001-ge131750bad70` |
+| Tag | `nethunter-4.14.355-20261208.3` |
+| Commit | `57376e53fe33` (`net: wireless: realtek: add the 8821cu driver for 802.11ac CU adapters`) |
+| Local version | `4.14.355-openela-00003-g57376e53fe33` |
 | Toolchain | Android clang `r458507` (clang 15.0.1), `LLVM=1 LLVM_IAS=1` |
-| Config | `arch/arm64/configs/msm8998_oneplus_nh_defconfig` (`CONFIG_88XXAU=y`) |
-| Packaging | AnyKernel3, `do.devicecheck=0`, empty `supported.versions`, signed with LineageOS test keys |
+| Modules | `CONFIG_88XXAU=m`, `CONFIG_RTL8822BU=m`, `CONFIG_RTL8821CU=m` |
 
 ## Binaries
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| `dumpling-nethunter-4.14.355-20261208.1.zip` | 19,046,881 | `d82ff5eb265427d6176e0d9c54388055fe0c188035aa7f61fd548412b89757d1` |
+| `dumpling-nethunter-4.14.355-20261208.3.zip` | 22,215,975 | `c79acb30cd4f5e0ed6fa7f60c929465e5bcf81006187ce136399f28d7f428147` |
 | `dumpling-stock-boot-24.0-20261125.zip` | 15,191,519 | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
 
-`Image.gz-dtb` inside the package: 18,959,772 bytes.
+`Image.gz-dtb` inside the package: 18,097,794 bytes. Ramdisk additions:
+`lib/modules/{88XXau,88x2bu,8821cu}.ko` (4,725,200 / 7,188,576 / 5,001,824 B),
+`modules.load`, `modules.dep`.
 
 ## Verification on device
 
-Flashed on the target OnePlus 5T with `magiskboot` (unpack the boot partition,
-replace `kernel`, repack, write back) while running Android; the recovery
-package above is the same image.
-
 | Check | Result |
 |---|---|
-| Boot | `uname -r` = `4.14.355-openela-00001-ge131750bad70` |
-| Root | Magisk survives the flash (`su -c id` = uid 0, magisk context) |
-| Driver | `rtl88XXau` registered at boot; `0bda:0811` binds to it |
-| Interface | `wlan2` created for the adapter `00:c0:ca:b3:b3:d3`, txpower 20 dBm |
-| Monitor mode | `airmon-ng start wlan2` → `type monitor` |
-| Frame injection | `aireplay-ng --test wlan2` → 29/30 (**96 %**), power −43 dBm |
-| Internal radio | untouched, `wlan0` kept its 5 GHz association during the tests |
+| Boot | `4.14.355-openela-00003-g57376e53fe33`, `sys.boot_completed=1` |
+| Modules loaded by `init` | `88XXau`, `88x2bu`, `8821cu` present in `/sys/module` |
+| Drivers registered | `rtl88XXau`, `rtl88x2bu`, `rtl8821cu` in `/sys/bus/usb/drivers` |
+| Root | **none installed** at the time of the check (`/data/adb/magisk` absent): the modules load without root |
+| Adapters (kernel 00002, same drivers) | Ralink RT5572 96 %, RTL8811AU 96 %, RTL8812BU 100 % injection |
 
-Adapter tested: Alfa Network 802.11ac (`0bda:0811`, RTL8811AU/RTL8821AU family).
-Ralink RT5572 (`148f:5572`, `rt2800usb`) was verified on 20261208 with the same
-drivers and firmware.
+The CU family (RTL8811CU/RTL8821CU) is built and loaded but no adapter of that
+family was available to exercise it on hardware.
 
-## Changes since 20261208
+## Notes on the ramdisk path
 
-- `net: wireless: realtek: add the 88XXAU driver for 802.11ac adapters` —
-  aircrack-ng/rtl8812au at `7344855` (v5.6.4.2) vendored into
-  `drivers/net/wireless/realtek/rtl8812au` and built in with
-  `CONFIG_88XXAU=y`. The driver carries its own firmware as C arrays, so no
-  blob is added. Local change: `-Wno-stringop-overread` (unknown to clang 15)
-  replaced with `-Wno-unknown-warning-option`.
+Android's first-stage `init` loads `/lib/modules/modules.load` with `modprobe`
+when the files are present in the boot ramdisk. `modules.dep` must be shipped as
+well: without it `modprobe` fails and the device does not boot (verified: the
+image with only `modules.load` never reached the system). The stock ramdisk is
+1.3 MB; with the three modules the boot image is 25.8 MiB and the bootloader
+accepts it (an image of 35.8 MiB also loaded, so the earlier failures were the
+missing `modules.dep`, not the size).
 
-> Naming: zero-kernel builds the 20261208 asset as
-> `zero-0.6.5-dumplinger-aosp-4.14.zip`; this package was built directly from
-> this repository with the documented `make` invocation and packed with
-> AnyKernel3 (see `AGENTS.md`).
+## Changes since 20261208.2
+
+- `net: wireless: realtek: add the 8821cu driver for 802.11ac CU adapters`
+  (morrownr/8821cu @ `bda65aa`, `CONFIG_RTL8821CU=m`).
+- Modules moved into the boot ramdisk with `modules.load` + `modules.dep`, so
+  the drivers load without root or Magisk.
+- `scripts/50-nethunter-wifi.sh` stays in the tree as an optional fallback for
+  setups where the ramdisk path is not available (it `insmod`s any `.ko` in
+  `/data/local/nhsystem/modules`).

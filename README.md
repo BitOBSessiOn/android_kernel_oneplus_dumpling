@@ -58,14 +58,27 @@ contribution of this project, and rebasing onto a newer base stays cheap.
 | ZyDAS ZD1211 | `0586:3401` | `zd1211rw` | Built in, firmware not shipped (removed from linux-firmware for licensing) |
 | Realtek RTL8811AU / RTL8821AU | `0bda:0811`, `0bda:0821`, `0bda:8822` | `88XXAU` | **Monitor + injection verified** (96 %) |
 | Realtek RTL8812AU / RTL8814AU | `0bda:8812`, `0bda:8813` | `88XXAU` | Same driver, HALs compiled in; not exercised on this device |
-| Realtek RTL8812BU / RTL8821BU | `2357:0138` | — | **Unsupported**: needs out-of-tree `88x2bu` |
+| Realtek RTL8812BU / RTL8821BU | `2357:0138`, `0bda:b812` | `88x2bu` | **Monitor + injection verified** (100 %) |
+| Realtek RTL8811CU / RTL8821CU | `0bda:c811`, `0bda:c820` | `8821cu` | Loaded, not exercised on this device |
 
-`88XXAU` is aircrack-ng/rtl8812au vendored into the tree and built in like the
-rest of the stack. It compiles the RTL8812, RTL8821 and RTL8814 HALs into one
-driver, so the whole AU family (8811AU, 8812AU, 8821AU, 8814AU) is covered;
-only the RTL8811AU/RTL8821AU path has been exercised on hardware. The
-remaining unsupported row (RTL8812BU) needs a different out-of-tree driver
-(`88x2bu`), which this release does not carry.
+### Modules
+
+The three out-of-tree drivers — `88XXAU` (AU family: 8811/8812/8821/8814),
+`88x2bu` (BU family: 8812BU/8821BU/8822BU) and `8821cu` (CU family:
+8811CU/8821CU) — are shipped **inside the boot ramdisk** as
+`lib/modules/*.ko` together with `modules.load` and `modules.dep`. Android's
+first-stage `init` loads them with `modprobe` at boot, so **no root and no
+Magisk are needed for the WiFi drivers**.
+
+`modules.dep` is mandatory: with only `modules.load` the load fails and the
+device does not reach the system (verified). Firmware for all three drivers is
+compiled into the modules themselves, so the package stays self-contained, and
+the modules are replaced together with the kernel every time this zip is
+flashed.
+
+`scripts/50-nethunter-wifi.sh` is kept as a fallback for setups where the
+ramdisk path is not available; installed under `/data/adb/service.d` it
+`insmod`s any `.ko` found in `/data/local/nhsystem/modules`.
 
 ## Requirements
 
