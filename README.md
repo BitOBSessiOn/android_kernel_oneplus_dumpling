@@ -32,14 +32,36 @@ contribution of this project, and rebasing onto a newer base stays cheap.
 - **Monitor mode on the internal QCA6174** through the qcacld vendor path
   (`con_mode`), for capture: beacons, probe responses, associated stations and
   PMKID/handshake collection.
-- **Injection through USB adapters only** (`ath9k_htc`, `rtl8187`, `zd1211rw`,
-  `rtl8xxxu` are built in): qcacld-3 ships no frame-injection support.
+- **Injection through USB adapters only**: qcacld-3 ships no frame-injection
+  support. `ath9k_htc`, `rt2800usb`, `rtl8187`, `rtl8xxxu`, `rtl8192cu`,
+  `mt7601u` and `zd1211rw` are built in, and the firmware they load is
+  embedded into `Image.gz-dtb` with `CONFIG_EXTRA_FIRMWARE` (see
+  `firmware/README.md`): no helper module and no writable `/vendor` needed.
 - **USB gadget fighting kit**: HID keyboard, mass storage / CD-ROM
   (BadUSB), ACM, RNDIS — via configfs.
 - **AnyKernel3 friendly**: `CONFIG_INITRAMFS_IGNORE_SKIP_FLAG` keeps the
   ramdisk of the packaging zip, which is what makes the Magisk-patched boot
   image bootable after flashing.
 - **Modern toolchain**: builds with the Android clang 15 (`r458507`) prebuilt.
+
+## USB WiFi adapters
+
+| Chipset | USB ID | Driver | Status |
+|---|---|---|---|
+| Ralink RT5572 | `148f:5572` | `rt2800usb` | **Monitor + injection verified** (90 %, dual band) |
+| Atheros AR9271 / AR7010 | `0cf3:9271`, `0cf3:7015` | `ath9k_htc` | Built in, firmware embedded |
+| Ralink RT2870 / RT3070 / RT5370 | `148f:3070`, `148f:5370` | `rt2800usb` | Built in, firmware embedded |
+| MediaTek MT7601U | `0e8d:7601` | `mt7601u` | Built in, firmware embedded |
+| Realtek RTL8188EU / RTL8192EU / RTL8192CU | `0bda:8179`, `0bda:818b` | `rtl8xxxu`, `rtl8192cu` | Built in, firmware embedded |
+| Realtek RTL8723AU / RTL8723BU | `0bda:8723`, `0bda:b720` | `rtl8xxxu` | Built in, firmware embedded |
+| ZyDAS ZD1211 | `0586:3401` | `zd1211rw` | Built in, firmware not shipped (removed from linux-firmware for licensing) |
+| Realtek RTL8811AU / RTL8821AU | `0bda:0811` | — | **Unsupported**: needs out-of-tree `88XXAU` |
+| Realtek RTL8812BU / RTL8821BU | `2357:0138` | — | **Unsupported**: needs out-of-tree `88x2bu` |
+
+The rows marked unsupported are 802.11ac dongles whose drivers are not in the
+4.14 tree. Adding them means carrying two more out-of-tree modules
+(`88XXAU` for AU parts, `88x2bu` for BU parts); they are not part of this
+release.
 
 ## Requirements
 
@@ -94,7 +116,7 @@ recovery does not report `dumpling`).
 
 ```sh
 # recovery -> Apply update from ADB
-adb sideload dumpling-nethunter-4.14.355-20261206.zip
+adb sideload dumpling-nethunter-4.14.355-20261208.zip
 ```
 
 Rollback to the stock boot image of the ROM:
@@ -109,10 +131,15 @@ Always verify the checksums published with each release (`sha256sum.txt`).
 
 | File | SHA-256 |
 |---|---|
-| `dumpling-nethunter-4.14.355-20261206.zip` | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
+| `dumpling-nethunter-4.14.355-20261208.zip` | `2bda5f101243a8d670b763d521197437464a550a119aac823d953f9ed928f6e3` |
+| `dumpling-nethunter-4.14.355-20261206.zip` *(superseded)* | `deffcdbfd45ed5b4acf8d117e20181c687a61055e3c59a72ad4010dc2c11456e` |
 | `dumpling-stock-boot-24.0-20261125.zip` | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
 
-Kernel string: `4.14.355-openela-g3719013ea210`
+Kernel string: `4.14.355-openela-00002-gbc90b2c80035`
+
+The 20261206 image had the WiFi drivers gated out by a missing vendor config
+and shipped no dongle firmware: monitor mode only worked on the internal radio.
+Use 20261208.
 
 ## Known limitations
 
