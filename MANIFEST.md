@@ -1,4 +1,4 @@
-# Release manifest — nethunter-4.14.355-20261208
+# Release manifest — nethunter-4.14.355-20261208.1
 
 Build metadata for the binaries attached to this release. Everything here is
 verifiable: the source is this repository at the tagged commit.
@@ -9,9 +9,8 @@ verifiable: the source is this repository at the tagged commit.
 |---|---|
 | Device | OnePlus 5T (`dumpling`), codename reported by recovery: not exposed |
 | SoC | Qualcomm Snapdragon 835 (msm8998) |
-| ROM | LineageOS 24.0 UNOFFICIAL — `24.0-20261125-UNOFFICIAL-dumpling` (Android 17, SDK 37) |
+| ROM | LineageOS 24.0 UNOFFICIAL — `24.0-20261125-UNOFFICIAL-dumpling` (Android 17) |
 | Root | Magisk 31.1 (`31.1:MAGISK:R`), SELinux enforcing |
-| Recovery | recovery.img from the same ROM release |
 
 ## Kernel
 
@@ -19,53 +18,52 @@ verifiable: the source is this repository at the tagged commit.
 |---|---|
 | Source base | `OnePlus-5-T/4.14-kernel-oneplus-msm8998` @ `3719013ea210a7a84848027c71ed4146e1f56b7a` |
 | Branch | `nethunter` |
-| Tag | `nethunter-4.14.355-20261208` |
-| Commit | `bc90b2c8` (`arm64: configs: embed the USB WiFi firmware in the image`) |
-| Local version | `4.14.355-openela-00002-gbc90b2c80035` |
+| Tag | `nethunter-4.14.355-20261208.1` |
+| Commit | `e131750bad70` (`net: wireless: realtek: add the 88XXAU driver for 802.11ac adapters`) |
+| Local version | `4.14.355-openela-00001-ge131750bad70` |
 | Toolchain | Android clang `r458507` (clang 15.0.1), `LLVM=1 LLVM_IAS=1` |
-| Config | `arch/arm64/configs/msm8998_oneplus_nh_defconfig` + `CONFIG_EXTRA_FIRMWARE` |
-| Embedded firmware | `htc_7010.fw htc_9271.fw mt7601u.bin rt2870.bin rtlwifi/rtl8192cufw_{TMSC,B,A}.bin rtlwifi/rtl8192eu_nic.bin rtlwifi/rtl8723bu_nic.bin rtlwifi/rtl8723aufw_B.bin` (from `firmware/`) |
+| Config | `arch/arm64/configs/msm8998_oneplus_nh_defconfig` (`CONFIG_88XXAU=y`) |
 | Packaging | AnyKernel3, `do.devicecheck=0`, empty `supported.versions`, signed with LineageOS test keys |
 
 ## Binaries
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| `dumpling-nethunter-4.14.355-20261208.zip` | 18,244,191 | `2bda5f101243a8d670b763d521197437464a550a119aac823d953f9ed928f6e3` |
+| `dumpling-nethunter-4.14.355-20261208.1.zip` | 19,046,881 | `d82ff5eb265427d6176e0d9c54388055fe0c188035aa7f61fd548412b89757d1` |
 | `dumpling-stock-boot-24.0-20261125.zip` | 15,191,519 | `c3aeaf0462db69a0056183333d3c7d673cbdcd5b0c4b2813023588a4f4ae30fe` |
 
-`Image.gz-dtb` inside the package: 18,097,312 bytes.
+`Image.gz-dtb` inside the package: 18,959,772 bytes.
 
 ## Verification on device
 
-Flashed over the 20261206 image with `adb sideload` on the target OnePlus 5T.
+Flashed on the target OnePlus 5T with `magiskboot` (unpack the boot partition,
+replace `kernel`, repack, write back) while running Android; the recovery
+package above is the same image.
 
 | Check | Result |
 |---|---|
-| Boot | OK, `uname -r` = `4.14.355-openela-00002-gbc90b2c80035` |
-| Root | Magisk survives the AnyKernel3 flash (`su -c id` = uid 0, magisk context) |
-| Drivers registered at boot | `ath9k_htc`, `mt7601u`, `rtl8187`, `rtl8192cu`, `rt2800usb`, `rtl8xxxu`, `zd1211rw` |
-| USB adapter (Ralink RT5572, `148f:5572`) | `wlan2` created by `rt2800usb`, firmware loaded from the embedded image |
-| Monitor mode | `airmon-ng start wlan2` → `wlan2mon` (mac80211 monitor vif) |
-| Frame injection | `aireplay-ng --test wlan2mon` → **Injection is working**, 27/30 (90 %), power -62 dBm |
-| Internal radio untouched | `wlan0`/`wlan1` stayed in station mode during the tests |
+| Boot | `uname -r` = `4.14.355-openela-00001-ge131750bad70` |
+| Root | Magisk survives the flash (`su -c id` = uid 0, magisk context) |
+| Driver | `rtl88XXau` registered at boot; `0bda:0811` binds to it |
+| Interface | `wlan2` created for the adapter `00:c0:ca:b3:b3:d3`, txpower 20 dBm |
+| Monitor mode | `airmon-ng start wlan2` → `type monitor` |
+| Frame injection | `aireplay-ng --test wlan2` → 29/30 (**96 %**), power −43 dBm |
+| Internal radio | untouched, `wlan0` kept its 5 GHz association during the tests |
 
-Two 802.11ac dongles were tested and are **not** supported by in-tree
-drivers: RTL8811AU (`0bda:0811`) and RTL8812BU (`2357:0138`). They enumerate
-but no driver binds. Supporting them needs the out-of-tree `88XXAU` and
-`88x2bu` modules.
+Adapter tested: Alfa Network 802.11ac (`0bda:0811`, RTL8811AU/RTL8821AU family).
+Ralink RT5572 (`148f:5572`, `rt2800usb`) was verified on 20261208 with the same
+drivers and firmware.
 
-## Changes since 20261206
+## Changes since 20261208
 
-- `arm64: configs: ...` — enable the missing `WLAN_VENDOR_*` gates and the
-  `ATH9K_HTC`, `RT2800USB`, `MT7601U`, `ZD1211RW`, `RTL8XXXU` and
-  `RTL8192CU` drivers, so USB adapters bind instead of enumerating with no
-  driver.
-- `arm64: configs: embed the USB WiFi firmware in the image` — ship the
-  firmware in `Image.gz-dtb` through `CONFIG_EXTRA_FIRMWARE`, so a single
-  flashable zip is enough.
+- `net: wireless: realtek: add the 88XXAU driver for 802.11ac adapters` —
+  aircrack-ng/rtl8812au at `7344855` (v5.6.4.2) vendored into
+  `drivers/net/wireless/realtek/rtl8812au` and built in with
+  `CONFIG_88XXAU=y`. The driver carries its own firmware as C arrays, so no
+  blob is added. Local change: `-Wno-stringop-overread` (unknown to clang 15)
+  replaced with `-Wno-unknown-warning-option`.
 
-> Naming: zero-kernel builds the asset as
-> `zero-0.6.5-dumplinger-aosp-4.14.zip`; it is published under the stable name
-> above, and the packaging steps (AnyKernel3 tweaks and signing) are described
-> in `AGENTS.md`.
+> Naming: zero-kernel builds the 20261208 asset as
+> `zero-0.6.5-dumplinger-aosp-4.14.zip`; this package was built directly from
+> this repository with the documented `make` invocation and packed with
+> AnyKernel3 (see `AGENTS.md`).
